@@ -1,142 +1,42 @@
-# Repository Guidelines
+# REA repository guidelines
 
-## Product and Authority
+## Scope and authority
 
-REA is a local-only reverse-engineering tool with shared CLI/MCP workflows. Distinguish observations, derivations, inferences, and unknowns; preserve Evidence provenance and session semantics through both adapters. Provider support and setup live in [README.md](README.md#choosing-a-deep-analysis-provider) and its linked guides.
+- Keep REA local. CLI and MCP share workflows, sessions and Evidence provenance. Distinguish observations, derivations, inferences and unknowns. Check [provider support](README.md#choosing-a-deep-analysis-provider).
+- Follow [contribution scope](CONTRIBUTING.md#contribution-scope). Resolve material authority, scope, side effects and verification questions before integration. New providers or capabilities involving execution, injection, mutation or protection recovery need the maintainer's scope decision before substantial implementation for integration. Proposals, trials and drafts can clarify scope but grant no authority.
+- Ghidra uses ephemeral databases, never changes executable bytes or controls the GUI. Windows Ghidra P0 has no mutation authority. IDA is read-only. Never save or close attached GUI databases.
+- Back up configuration. Changes must be additive and idempotent. Show the `rea setup` plan and obtain approval before writes or Hopper installation. Users supply Ghidra and IDA. Installers must not install or upgrade unrelated software, including Homebrew, Node, npm, Java or Ghidra.
+- Keep selected inputs, output, URLs, paths, digests and metadata. Redact transport credentials and explicitly sensitive values only. Never infer secrecy from names or text. Child inheritance alone does not justify persisting the environment.
 
-Follow the [contribution scope and fail-closed integration rule](CONTRIBUTING.md#contribution-scope). Do not integrate capabilities while material scope, authority, side-effect, or required verification questions remain unresolved. For new providers or capabilities involving target execution, injection, mutation, or protection recovery, seek the required maintainer scope decision before substantial implementation for integration. Welcome early proposals, small exploratory prototypes, and draft PRs that help resolve questions; they do not authorize integration.
+## Contracts and ownership
 
-Ghidra uses ephemeral databases without modifying executable bytes or controlling a GUI; Windows Ghidra P0 has no mutation authority. IDA analysis is read-only; never save or close an attached GUI database.
-
-Configuration changes must be additive and idempotent, with backups. Installers must not install or upgrade unrelated software, including Homebrew, Node.js, npm, Java, or Ghidra. Ghidra and IDA are bring-your-own. `rea setup` must show its planned changes and require approval before writing files or installing Hopper.
-
-Preserve caller-selected inputs and local evidence, including output, URLs, paths, digests, and metadata. Redact transport authentication credentials and explicitly marked sensitive values; do not infer secrecy from names or text patterns. Do not persist the ambient environment merely because a child inherits it.
-
-## Architecture and Cleanup
-
-Dependencies flow inward: domain semantics and contracts, provider adapters, shared application workflows, then CLI/MCP adapters. Keep engine protocols and provider-specific code out of domain/application layers. See [docs/architecture/architecture.mermaid](docs/architecture/architecture.mermaid) when changing composition.
-
-Give each interpretation and resource a clear owner. Consumers must use that owner's parsed facts rather than reinterpret raw source. Preserve identity, omission, uncertainty, and source evidence across boundaries. Retain ownership of resources whose cleanup failed. Reuse `src/process/` supervision and identity primitives; a PID and executable path alone do not establish ownership after exit or reuse.
-
-Keep proof of ownership separate from validity, editability, and readiness. Malformed owned data may still be safely removable. Unresolved identity or applicability must remain unknown rather than be treated as absent, foreign, or aligned.
-
-For lifecycle changes, follow [ownership and completion invariants](docs/development/tool-design.md#own-the-lifecycle) and select the applicable [lifecycle regressions](docs/development/testing.md#lifecycle-regressions). Include late handshakes, cancellation during final cleanup, mixed child outcomes, and cleanup retry where those stages exist; active-execution cancellation alone does not cover finalization.
-
-Before adding complexity for a speculative or vanishingly unlikely race or security edge case, explain the concrete failure mode, likelihood, and complexity cost to the user and get their buy-in. Do not silently expand scope for theoretical robustness.
-
-Assess brittleness in touched code during implementation, debugging, review, and maintenance. Fix the producing representation or ownership rule before adding downstream repairs. Normalize once at the owning boundary using format-aware parsers. Remove superseded representations, aliases, wrappers, and redundant tests after verifying affected consumers. Introduce abstractions only when they remove observed complexity.
-
-When fixing a bug, inspect the producing boundary and affected consumers for duplicated interpretation or unclear ownership. Complete any directly related refactor in the same change and remove superseded code. Passing regression tests alone does not establish that the brittleness is resolved. If related cleanup remains, explain what remains and why.
-
-After confirming a bug, search sibling adapters, consumers and similar workflows
-for the same failure. Verify suspected matches, record working comparisons, and
-group findings by root cause instead of filing duplicate reports.
-
-When addressing a review thread, inspect the producing boundary and affected consumers for brittleness. Complete directly related refactoring in the same change. Before resolving the thread, explain the root cause, structural fix, validation, and any remaining cleanup.
-
-Parse unknown boundary values and model expected failures with the tagged error algebra and `Result`. Preserve partial facts and meaningful failure reasons. Keep identity and lookup values separate from display formatting; preserve source values and explicit unknowns when normalization loses information. Absolute paths, file URLs, and HTTP paths have different semantics.
-
-Validate advertised JSON Schemas after SDK conversion against their declared dialect and actual clients. Bind handlers to named contracts with exact types; catalog ordering must never select an operation or schema.
+- Follow the [architecture](docs/architecture/architecture.mermaid). Dependencies point inward. Domain owns semantics and contracts, adapters own providers and engine protocols, application workflows serve both CLI and MCP.
+- Parse once at the owning boundary with format-aware parsers. Consumers use the owner's facts. Preserve source, identity, omissions, partial facts, uncertainty and failure reasons. Use tagged errors and `Result`. Separate display from identity and lookup. Keep absolute paths, file URLs and HTTP paths distinct.
+- Separate ownership from validity, editability and readiness. Malformed owned data may be removable. Unknown identity or applicability stays unknown. Use `src/process/` for supervision and identity. PID plus executable path cannot prove ownership after exit or reuse. Retain ownership after failed cleanup.
+- For lifecycle work, follow [completion rules](docs/development/tool-design.md#own-the-lifecycle) and [lifecycle regressions](docs/development/testing.md#lifecycle-regressions). Cover applicable late handshakes, cancellation during final cleanup, mixed child results and cleanup retry. Obtain user agreement before adding speculative race or security complexity, explaining failure, likelihood and cost.
+- Check touched code for brittle representations and unclear owners. For bugs and review threads, trace producers and consumers. Check sibling workflows for the same failure, verify matches and working comparisons, then group by cause. Fix the owning representation, complete directly related refactoring, verify consumers and remove obsolete wrappers, aliases, representations and redundant tests. Abstract only observed complexity. Explain cause, fix, validation and remaining cleanup before resolving a thread.
+- Follow [tool design](docs/development/tool-design.md). Start from the analyst's question, reuse contracts, respect choices and return useful evidence inline. Derive limits from format, protocol, authority or resources. Account for expansion before allocating and report completeness from examined coverage. Validate converted JSON Schemas against declared dialects and real clients. Bind exact types to named contracts independent of catalog order.
+- Fix behavior, discoverability, contracts and recovery at the point of use. Explain in product docs where needed. Reserve skill guidance for judgment or context the tool cannot convey.
 
 ## Performance
 
-Design analysis workflows and agent interfaces for efficiency from the first
-implementation. Correctness, useful answers, Evidence provenance, caller choices,
-compatibility and safe resource bounds remain required.
+Preserve correctness, usefulness, compatibility, Evidence, caller choices and safe limits. First reduce total agent context including schemas, calls and retries. Use selection, summaries, paging and retained Evidence while honoring detail, provenance, coverage and limitations. Keep full evidence available. Then reduce time through validated reuse. Define complete cache keys, lifetime and invalidation, and verify live freshness. Bound CPU, copies, memory, concurrency, retention and serialization.
 
-Optimize in this order:
+Measure only for performance work or a concrete regression concern. Compare equivalent completed tasks before and after where possible. Report tokens, elapsed and CPU time, peak process-family memory, cold and warm runs, estimates and gaps. Bytes alone prove neither token savings nor speed.
 
-1. Agent tokens and context. Return the smallest sufficient answer with
-   necessary provenance, coverage and limitations. Use task selection,
-   summaries, paging and retained Evidence where supported; honor requested
-   detail and keep complete Evidence accessible. Count the whole task,
-   including schemas, extra calls and retries.
-2. Analysis time. Reuse validated results and shared work. Cache keys must
-   cover result-affecting inputs; define invalidation and lifetime. Validate
-   freshness before reporting cached live state as current.
-3. CPU and memory. Avoid unnecessary work and copies; bound concurrency,
-   retained state and serialization growth.
+## Development and checks
 
-Reserve performance measurements for changes that target performance or have a
-concrete regression concern. Routine cleanup uses correctness checks; changes
-to helper calls, imports, or representations alone do not require synthetic
-benchmarks. When measurement is warranted, measure representative completed
-tasks and compare equivalent workflows before and after where available. Report
-token usage, elapsed time, CPU time and peak process-family memory. Separate cold
-and warm runs, label estimates, and state unmeasured costs. Fewer bytes alone
-do not establish fewer tokens or faster analysis.
+- Follow [documentation ownership](docs/development/documentation.md) and the [index](docs/README.md). Each `docs/specs/<domain>/<feature-slug>/` has `spec.md`, one `plan.md` and `tasks.md`. Decisions go in `docs/adr/<domain>/<decision-slug>.md`.
+- Use [.nvmrc](.nvmrc) and `package.json#packageManager`. In Cursor Cloud prefix Node/npm with `PATH="/usr/local/bin:$PATH"`. Use `npm ci` for dependencies, `npm run build:cached` for runtime and packaged skill, `npm run test:local -- PATH...` for source tests, `npm run test:focused -- PATH...` with artifacts, `npm run check:fast` for types/lint/pre-push and `npm run docs:check` for generated docs. Choose relevant checks. `npm run check:pr` is optional for broad changes or CI diagnosis.
+- Follow [testing](docs/development/testing.md), [installer and recovery checks](docs/development/testing.md#checking-installers-and-publisher-downloads) and [boundary regressions](docs/development/testing.md#boundary-regressions) for parsers, inventory, snapshots and projections. Prefer real CLI/MCP workflows, then production boundaries, then producer goldens. Keep module tests for distinct semantics. Preserve malformed input, cancellation, cleanup, permission, capacity and target identity coverage. State gaps. Simulations cannot establish real-provider behavior.
+- Coordinate costly checks. For unexpected CPU load stop the owned process family and profile a bounded case before retrying. Inspect production work, fixture creation, subprocesses and repeated setup. Preserve regression coverage.
+- Edit source contracts and `.agents/skills/reverse-engineer-anything/`, then regenerate ignored `skills/`, `docs/public/product-catalog.json` and `docs/verification/managed-conformance-*.json` as needed. `.cache/mcp-tool-catalog.json` is test-only metadata. Keep binaries, provider project documents, secrets, `dist/`, `node_modules/` and local plans out of Git.
 
-## Development
+## Issues and contributions
 
-Documentation ownership and authoring conventions live in
-[docs/development/documentation.md](docs/development/documentation.md). A feature
-uses `docs/specs/<domain>/<feature-slug>/spec.md`, one `plan.md` and `tasks.md`;
-individual architectural decisions use `docs/adr/<domain>/<decision-slug>.md`.
-Consult the [documentation directory](docs/README.md) before adding a guide.
-
-Use [.nvmrc](.nvmrc) and `package.json#packageManager` for the pinned toolchain. Cursor Cloud may place older Node.js first on `PATH`; environment setup installs the pinned toolchain under `/usr/local/bin`. Prefix `PATH="/usr/local/bin:$PATH"` before `node` and `npm`.
-
-- `npm ci`: install locked dependencies.
-- `npm run build:cached`: build the runtime and packaged skill.
-- `npm run test:local -- PATH...`: source tests without building.
-- `npm run test:focused -- PATH...`: exact tests with their required artifacts.
-- `npm run check:fast`: cached typecheck/lint and the pre-push check.
-- `npm run docs:check`: validate generated documentation.
-
-Use relevant checks for the change. The complete local gate, `npm run check:pr`, is optional for broad changes or CI diagnosis. See [CONTRIBUTING.md](CONTRIBUTING.md) for development, generated-file ownership, and release conventions.
-
-When changing installers or setup recovery, follow
-[Checking installers and publisher downloads](docs/development/testing.md#checking-installers-and-publisher-downloads).
-
-Coordinate expensive checks across agents. If a test unexpectedly consumes heavy CPU, stop its owned process family and profile a bounded representative case before retrying. Inspect production work, fixture generation, subprocesses, and repeated setup; preserve regression coverage when optimizing. Follow the [test resource guidance](docs/development/testing.md#developer-commands).
-
-`docs/public/product-catalog.json`, `docs/verification/managed-conformance-*.json`, and `skills/` are ignored outputs. Edit source contracts and `.agents/skills/reverse-engineer-anything/`, then regenerate as needed. `.cache/mcp-tool-catalog.json` is test metadata; runtime builds and source checking do not consume it. Never commit binaries, provider project documents, credentials, `dist/`, `node_modules/`, or local planning artifacts.
-
-## Tool and Test Changes
-
-For tool design, follow [docs/development/tool-design.md](docs/development/tool-design.md): start from the analyst question, reuse existing contracts, preserve caller choices, and return useful evidence inline. Limits must follow real format, protocol, authority, or resource constraints. Account for representation expansion before allocation; derive completeness from examined coverage.
-
-For user- or agent-facing tool problems, prioritize fixing the owning behavior,
-contract, and actionable result or recovery at the point of use. Document the
-result in product docs when explanation is needed. Add skill guidance only for
-workflow judgment or context that the tool cannot reasonably convey; do not use
-a skill as the primary repair for a discoverability or contract defect.
-
-For test changes or provider claims, use [docs/development/testing.md](docs/development/testing.md). Select applicable [boundary regressions](docs/development/testing.md#boundary-regressions) for parser, inventory, snapshot, and projection fixes. Prefer real public CLI/MCP workflows, then production-boundary integration, then producer goldens. Keep module tests for distinct semantics stronger workflows cannot reliably reproduce. Preserve malformed-input, cancellation, cleanup, permission, capacity, and target-identity coverage when pruning. Report unverified coverage explicitly; simulated providers do not establish real-provider behavior.
-
-Use Conventional Commit subjects and PR titles. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer. Describe behavior changes, relevant validation, and real-provider verification scope.
-
-## Issue Reports
-
-Follow [issue reporting guidance](CONTRIBUTING.md#reporting-issues) and the matching
-issue form. Keep reports concise and cite the smallest useful evidence.
-Distinguish observed results, source-derived reasoning, hypotheses, and proposed
-checks. Never claim runtime reproduction or measurements you did not perform.
-Use `NOT_ENOUGH_INFO` with an explanation for missing narrative answers or evidence.
-Incomplete reports, source-only findings, and early feature or design ideas are
-welcome when their limitations are explicit; a completed diagnosis or fix is not
-required to open an issue.
-
-## Pull Request Readiness
-
-Follow [human ownership and readiness](CONTRIBUTING.md#pull-request-ownership-and-readiness)
-when preparing a PR. AI-assisted contributions are welcome; a human must review
-and own the final diff, check the validation evidence and its limitations, and
-explicitly declare the PR ready for initial maintainer review.
-
-Keep the PR body concise and current, with the concrete problem, observable
-outcome, approach, and evidence. Report only checks that actually ran as executed;
-distinguish source-derived conclusions, proposed checks, and unavailable coverage.
-Address actionable automated review findings and explain disagreements.
-
-Leave the template's **Author readiness** declarations unchecked for the human
-owner to complete. Never attest to human review on their behalf. Draft status
-is optional; preserve the PR's current draft status unless the user asks to change
-it. Later pushes do not invalidate the readiness declaration or require another
-human sign-off. Keep the PR body and affected validation current as work changes.
-The readiness check validates the filled declaration or the author exemption
-listed in CONTRIBUTING.md; CI and automated review results do not establish that
-human review occurred, maintainer scope approval, or merge permission.
+- Use [issue forms](CONTRIBUTING.md#reporting-issues) with minimal evidence. Distinguish observations, source reasoning, hypotheses, proposals and executed checks. Use `NOT_ENOUGH_INFO` with reasons for gaps. Partial reports and early ideas are welcome.
+- Follow [PR ownership](CONTRIBUTING.md#pull-request-ownership-and-readiness) and release conventions. Use Conventional Commit subjects and PR titles. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer. Keep the problem, observable behavior, approach, checks, limitations and real-provider scope current. Address actionable automated findings and explain disagreements.
+- The human owner reviews the final diff and evidence, then explicitly declares readiness for initial maintainer review. Leave Author readiness unchecked for them. Preserve draft status unless asked. Later pushes require updated evidence, no repeat sign-off. Readiness checks validate declarations or the documented exemption only. CI and automated reviews confer no human review, scope approval or merge permission.
 
 <!-- BEGIN:turborepo-agent-rules -->
 
